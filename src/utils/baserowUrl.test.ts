@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildBaserowRowsUrl,
   buildBaserowTableUrl,
   formatBaserowError,
+  isPlaceholderToken,
   normalizeBaserowBasePath,
+  resolveBaserowBaseUrl,
 } from './baserowUrl';
 
 test('normalizeBaserowBasePath removes duplicated /api suffixes while keeping proxy prefixes', () => {
@@ -15,6 +18,45 @@ test('normalizeBaserowBasePath removes duplicated /api suffixes while keeping pr
   assert.equal(normalizeBaserowBasePath('/api/database/rows/table/'), '');
   assert.equal(normalizeBaserowBasePath('/baserow/api/'), '/baserow');
   assert.equal(normalizeBaserowBasePath('/baserow'), '/baserow');
+});
+
+test('resolveBaserowBaseUrl falls back safely and strips trailing slashes', () => {
+  assert.equal(resolveBaserowBaseUrl(undefined), 'https://api.baserow.io');
+  assert.equal(resolveBaserowBaseUrl(''), 'https://api.baserow.io');
+  assert.equal(resolveBaserowBaseUrl('https://api.baserow.io/'), 'https://api.baserow.io');
+  assert.equal(resolveBaserowBaseUrl('https://api.baserow.io///'), 'https://api.baserow.io');
+  assert.equal(resolveBaserowBaseUrl('https://api.baserow.io/api/'), 'https://api.baserow.io');
+  assert.equal(resolveBaserowBaseUrl('not-a-url'), 'https://api.baserow.io');
+  assert.equal(resolveBaserowBaseUrl('javascript:alert(1)'), 'https://api.baserow.io');
+  assert.equal(resolveBaserowBaseUrl('https://data.example.org/baserow/'), 'https://data.example.org/baserow');
+});
+
+test('buildBaserowRowsUrl constructs exact endpoint for all 4 language tables', () => {
+  assert.equal(
+    buildBaserowRowsUrl('https://api.baserow.io/', 324600),
+    'https://api.baserow.io/api/database/rows/table/324600/?user_field_names=true'
+  );
+  assert.equal(
+    buildBaserowRowsUrl(undefined, 324601),
+    'https://api.baserow.io/api/database/rows/table/324601/?user_field_names=true'
+  );
+  assert.equal(
+    buildBaserowRowsUrl('https://baserow.io/', 324602),
+    'https://api.baserow.io/api/database/rows/table/324602/?user_field_names=true'
+  );
+  assert.equal(
+    buildBaserowRowsUrl('https://data.example.org/baserow/', 324603),
+    'https://data.example.org/baserow/api/database/rows/table/324603/?user_field_names=true'
+  );
+});
+
+test('isPlaceholderToken detects empty and placeholder tokens', () => {
+  assert.equal(isPlaceholderToken(''), true);
+  assert.equal(isPlaceholderToken('   '), true);
+  assert.equal(isPlaceholderToken('YOUR_BASEROW_TOKEN'), true);
+  assert.equal(isPlaceholderToken('my_token'), true);
+  assert.equal(isPlaceholderToken('changeme'), true);
+  assert.equal(isPlaceholderToken('realTokenExample123'), false);
 });
 
 test('buildBaserowTableUrl handles standard, full-endpoint, marketing-domain, and self-hosted URLs', () => {

@@ -6,7 +6,11 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {ALLOWED_TABLE_IDS, getLanguageByTableId, LANGUAGES} from './src/config/baserow.ts';
 import type {BaserowPaginatedResponse, BaserowRawRow, Song} from './src/types/song.ts';
-import {buildBaserowTableUrl, formatBaserowError} from './src/utils/baserowUrl.ts';
+import {
+  buildBaserowTableUrl,
+  formatBaserowError,
+  isPlaceholderToken,
+} from './src/utils/baserowUrl.ts';
 import {deduplicateRowsById, normalizeBaserowRow, sortSongs} from './src/utils/songbook.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -29,18 +33,6 @@ class BaserowApiError extends Error {
     this.code = code;
     this.detail = detail;
   }
-}
-
-function isPlaceholderToken(token: string): boolean {
-  const lower = token.trim().toLowerCase();
-  if (!lower) return true;
-  return (
-    lower.startsWith('your_') ||
-    lower.startsWith('my_') ||
-    lower === 'placeholder' ||
-    lower === 'changeme' ||
-    lower === 'replace_me'
-  );
 }
 
 function getBaserowConfig(): {rawUrl: string; token: string} | null {

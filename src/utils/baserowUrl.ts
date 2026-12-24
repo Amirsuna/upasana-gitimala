@@ -31,16 +31,29 @@ export function normalizeBaserowBasePath(pathname: string): string {
   return clean.replace(/\/+$/, '');
 }
 
+export const DEFAULT_BASEROW_API_URL = 'https://api.baserow.io';
+
 /**
- * Validate and normalize `BASEROW_API_URL`, returning the exact paginated table URL.
- * Returns `null` if the URL is invalid or targets a blocked/internal host.
+ * Return true if a token is empty or an obvious unconfigured placeholder.
  */
-export function buildBaserowTableUrl(
-  rawApiUrl: string,
-  tableId: number,
-  pageSize = 200
-): BaserowUrlResult | null {
-  const trimmed = (rawApiUrl || 'https://api.baserow.io').trim();
+export function isPlaceholderToken(token: string): boolean {
+  const lower = token.trim().toLowerCase();
+  if (!lower) return true;
+  return (
+    lower.startsWith('your_') ||
+    lower.startsWith('my_') ||
+    lower === 'placeholder' ||
+    lower === 'changeme' ||
+    lower === 'replace_me'
+  );
+}
+
+/**
+ * Validate and normalize a Baserow base URL (removing trailing slashes and
+ * duplicated `/api/...` suffixes). Returns `null` if invalid or blocked.
+ */
+export function getBaserowBaseUrl(rawApiUrl?: string): string | null {
+  const trimmed = (rawApiUrl ?? '').trim() || DEFAULT_BASEROW_API_URL;
   if (!trimmed) return null;
 
   let parsed: URL;
@@ -62,16 +75,54 @@ export function buildBaserowTableUrl(
   // If user pasted the marketing site domain (baserow.io), route to api.baserow.io
   let origin = parsed.origin;
   if (hostLower === 'baserow.io' || hostLower === 'www.baserow.io') {
-    origin = 'https://api.baserow.io';
+    origin = DEFAULT_BASEROW_API_URL;
   }
 
   const basePath = normalizeBaserowBasePath(parsed.pathname);
-  const tableUrl = new URL(`${origin}${basePath}/api/database/rows/table/${tableId}/`);
+  return `${origin}${basePath}`;
+}
+
+/**
+ * Resolve a Baserow base URL for client-side fetches, stripping trailing slashes
+ * and falling back safely to `https://api.baserow.io` if unset or invalid.
+ */
+export function resolveBaserowBaseUrl(rawApiUrl?: string): string {
+  return getBaserowBaseUrl(rawApiUrl) ?? DEFAULT_BASEROW_API_URL;
+}
+
+/**
+ * Build the canonical Baserow table rows endpoint:
+ * `${BASE_URL}/api/database/rows/table/${tableId}/?user_field_names=true`
+ */
+export function buildBaserowRowsUrl(
+  rawApiUrl: string | undefined,
+  tableId: number
+): string {
+  const baseUrl = resolveBaserowBaseUrl(rawApiUrl);
+  return `${baseUrl}/api/database/rows/table/${tableId}/?user_field_names=true`;
+}
+
+/**
+ * Validate and normalize `BASEROW_API_URL`, returning the exact paginated table URL.
+ * Returns `null` if the URL is invalid or targets a blocked/internal host.
+ */
+export function buildBaserowTableUrl(
+  rawApiUrl: string,
+  tableId: number,
+  pageSize = 200
+): BaserowUrlResult | null {
+  const baseUrl = getBaserowBaseUrl(rawApiUrl);
+  if (!baseUrl) return null;
+
+  const parsedBase = new URL(baseUrl);
+  const baseOrigin = parsedBase.origin;
+  const basePath = normalizeBaserowBasePath(parsedBase.pathname);
+  const tableUrl = new URL(`${baseOrigin}${basePath}/api/database/rows/table/${tableId}/`);
   tableUrl.searchParams.set('user_field_names', 'true');
   tableUrl.searchParams.set('size', String(pageSize));
 
   return {
-    baseOrigin: origin,
+    baseOrigin,
     basePath,
     tableUrl,
   };
@@ -89,10 +140,10 @@ export function formatBaserowError(
   const code = (apiErrorCode ?? '').toUpperCase();
 
   if (code === 'ERROR_TABLE_DOES_NOT_EXIST' || (status === 404 && !code)) {
-    return `Table ${tableId} was not found on Baserow (HTTP 404). Verify BASEROW_API_URL and confirm table ${tableId} exists.`;
+    return `Table ${tableId} was not found on Baserow (HTTP 404). Verify your Baserow API URL and confirm table ${tableId} exists.`;
   }
   if (code === 'ERROR_INVALID_DATABASE_TOKEN' || status === 401) {
-    return 'Baserow token was rejected (HTTP 401). Check BASEROW_TOKEN in your secrets.';
+    return 'Baserow token was rejected (HTTP 401). Check your Baserow token configuration.';
   }
   if (code === 'ERROR_NO_PERMISSION_TO_TABLE' || code === 'ERROR_USER_NOT_IN_GROUP' || status === 403) {
     return `Your Baserow token does not have read permission for table ${tableId} (HTTP 403).`;
