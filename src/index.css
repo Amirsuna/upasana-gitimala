@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --bg-canvas: #F5F7FA;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #EBF0F5;
+    --border-hairline: #DCE3EC;
+    --text-primary: #1B2330;
+    --text-secondary: #4D596A;
+    --text-muted: #667282;
+    --accent-primary: #46063C;
+    --accent-plum-soft: #F3E0F2;
+    --accent-slate: #355269;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --bg-canvas: #101318;
+    --bg-surface: #181C24;
+    --bg-subtle: #212630;
+    --border-hairline: #2B323F;
+    --text-primary: #EEF1F6;
+    --text-secondary: #B9C1CE;
+    --text-muted: #8E97A8;
+    --accent-primary: #DFB5DE;
+    --accent-plum-soft: #3D1939;
+    --accent-slate: #7AA0BC;
+  }
+
+  html,
+  body {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+}
+
+.bg-upasana-gradient {
+  background: linear-gradient(125deg, #4b083f 0%, #3a1440 42%, #1d3a4b 100%);
+}
+
+.bg-upasana-drawer-gradient {
+  background: linear-gradient(155deg, #4d0a41 0%, #321f42 48%, #1a3b4e 100%);
+}
+
+.font-ui {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+.font-english {
+  font-family: "Lora", Georgia, "Times New Roman", serif;
+}
+
+.font-odia {
+  font-family: "Noto Serif Oriya", "Nirmala UI", "Kalinga", serif;
+}
+
+.font-devanagari {
+  font-family: "Noto Serif Devanagari", "Kohinoor Devanagari", "Nirmala UI", serif;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Smooth focus visibility without noisy default chrome */
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid #263B59;
+  outline-offset: 2px;
+}
+
+.dark button:focus-visible,
+.dark input:focus-visible,
+.dark a:focus-visible {
+  outline-color: #DFC387;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

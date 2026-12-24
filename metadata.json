@@ -1,0 +1,6 @@
+{
+  "name": "Upasana Gitimala",
+  "description": "Multilingual offline-ready devotional songbook PWA in Odia, Hindi (Odia script), Hindi (Devanagari), and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
